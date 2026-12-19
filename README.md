@@ -26,6 +26,12 @@ Vision adapter. It is not connected to the hosted Community plugin's OCR service
 The example server is intended for local development, not public exposure.
 Do not bundle a secret or a shared access token in the plugin UI.
 
+## Run the smoke tests
+
+Run `npm test` after `npm ci` with port 3000 free. The tests check the built
+manifest and local mock OCR responses without Google credentials or real OCR
+requests. These tests do not measure OCR accuracy or exercise the Figma UI.
+
 ## License
 
 The source in this repository is available under the [MIT License](LICENSE).

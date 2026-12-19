@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "build": "vite build && cp manifest.json dist/manifest.json",
-    "dev": "vite build --watch"
+    "dev": "vite build --watch",
+    "test": "npm run build && node --test test/oss-smoke.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.5.4",

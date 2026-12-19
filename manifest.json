@@ -1,0 +1,21 @@
+{
+  "name": "Textify",
+  "id": "1551795530496436237",
+  "api": "1.0.0",
+  "main": "code.js",
+  "documentAccess": "dynamic-page",
+  "ui": "ui.html",
+  "editorType": [
+    "figma",
+    "figjam"
+  ],
+  "networkAccess": {
+    "reasoning": "Connects to the locally configured OCR service.",
+    "allowedDomains": [
+      "https://static.figma.com"
+    ],
+    "devAllowedDomains": [
+      "http://localhost:3000"
+    ]
+  }
+}

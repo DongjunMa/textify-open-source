@@ -1,0 +1,15 @@
+{
+  "name": "textify",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "vite build && cp manifest.json dist/manifest.json",
+    "dev": "vite build --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4",
+    "vite": "^5.4.2",
+    "vite-plugin-singlefile": "^2.0.1"
+  },
+  "license": "MIT"
+}

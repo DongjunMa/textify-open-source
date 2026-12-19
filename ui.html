@@ -1,0 +1,2052 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>Textify</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+    <meta http-equiv="Content-Security-Policy"
+      content="
+        default-src 'none';
+        script-src 'unsafe-inline';
+        img-src 'self' blob: data:;
+        style-src 'unsafe-inline';
+        connect-src https://static.figma.com http://localhost:3000;
+      ">
+    <style>
+      :root {
+        color-scheme: light;
+        --bg-page: #f7f6f2;
+        --bg-card: #ffffff;
+        --border: #e5e0d7;
+        --border-strong: #d8d2c6;
+        --text-primary: #2b2a28;
+        --text-secondary: #726f68;
+        --muted: #a7a39a;
+        --accent-muted: rgba(43, 42, 40, 0.06);
+        --primary: #111111;
+        --danger: #b6231f;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 28px 32px 40px;
+        background: var(--bg-page);
+        font: 14px/1.55 "Inter", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--text-primary);
+      }
+      h1, h2, h3, h4 {
+        margin: 0;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+      button {
+        font: inherit;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        padding: 8px 14px;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+        background: transparent;
+      }
+      button:disabled { cursor: not-allowed; opacity: 0.55; }
+      .app {
+        max-width: 780px;
+        margin: 0 auto;
+        display: grid;
+        gap: 18px;
+      }
+      .app-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
+        gap: 16px;
+      }
+      .brand {
+        display: flex;
+        flex-direction: column;
+      }
+      .brand h1 {
+        font-size: 36px;
+        font-family: "Baskervville", "Times New Roman", serif;
+        font-weight: 400;
+        letter-spacing: 0.02em;
+      }
+      .brand .subtitle {
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+      .lang-toggle {
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        background: rgba(43, 42, 40, 0.05);
+        color: var(--text-primary);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .lang-toggle:hover {
+        background: rgba(43, 42, 40, 0.08);
+        border-color: var(--border);
+      }
+      .primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+        box-shadow: 0 10px 24px rgba(17, 17, 17, 0.25);
+      }
+      .primary:hover:not(:disabled) {
+        background: #000;
+        border-color: #000;
+      }
+      .primary:focus-visible {
+        outline: 2px solid rgba(17, 17, 17, 0.35);
+        outline-offset: 2px;
+      }
+      .ghost {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        color: var(--text-primary);
+      }
+      .ghost:hover:not(:disabled) {
+        border-color: var(--border-strong);
+        background: rgba(43, 42, 40, 0.04);
+      }
+      .card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 20px;
+        box-shadow: 0 6px 18px rgba(34, 30, 24, 0.05);
+      }
+      .card + .card { margin-top: 16px; }
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      .card-title-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .badge {
+        background: var(--accent-muted);
+        border: 1px solid var(--border-strong);
+        color: var(--text-secondary);
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .drop {
+        border: 1.6px dashed var(--border-strong);
+        border-radius: 16px;
+        padding: 32px 24px;
+        text-align: center;
+        background: rgba(255, 255, 255, 0.95);
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+      .drop.drag {
+        border-color: rgba(17, 17, 17, 0.55);
+        background: rgba(17, 17, 17, 0.06);
+      }
+      .drop h3 { margin: 0 0 6px; font-size: 15px; }
+      .drop p { margin: 0; color: var(--text-secondary); font-size: 12px; }
+      .chips {
+        margin-top: 18px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+      }
+      .chip {
+        background: rgba(43, 42, 40, 0.08);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 11px;
+        color: var(--text-secondary);
+      }
+      .options-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        margin-top: 12px;
+      }
+      .mode-select {
+        display: inline-flex;
+        background: rgba(43, 42, 40, 0.05);
+        border-radius: 12px;
+        border: 1px solid rgba(43, 42, 40, 0.12);
+        padding: 4px;
+        gap: 4px;
+        align-items: stretch;
+      }
+      .mode-option {
+        position: relative;
+      }
+      .mode-option input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .mode-option span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 36px;
+        border-radius: 10px;
+        padding: 0 16px;
+        border: 1px solid transparent;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .mode-option input:checked + span {
+        background: var(--bg-card);
+        border: 1px solid rgba(43, 42, 40, 0.2);
+        box-shadow: 0 6px 14px rgba(34, 30, 24, 0.12);
+        color: var(--text-primary);
+      }
+      .source-mode {
+        margin-bottom: 16px;
+      }
+      .source-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .source-status {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+      .source-note {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin: 0;
+      }
+      .lang-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+      }
+      .lang-advanced {
+        background: rgba(43, 42, 40, 0.04);
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .lang-advanced.disabled {
+        opacity: 0.5;
+      }
+      .quick-lang-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .quick-lang-chips button {
+        border-radius: 999px;
+        border: 1px solid rgba(43, 42, 40, 0.18);
+        background: rgba(255, 255, 255, 0.9);
+        color: var(--text-secondary);
+        font-size: 12px;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+      .quick-lang-chips button:disabled {
+        pointer-events: none;
+        opacity: 0.35;
+      }
+      .quick-lang-chips button.is-active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+        box-shadow: 0 8px 16px rgba(17, 17, 17, 0.25);
+      }
+      .lang-multiselect {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .lang-multiselect input[type="text"] {
+        border-radius: 10px;
+        border: 1px solid rgba(43, 42, 40, 0.18);
+        padding: 8px 10px;
+        font: inherit;
+      }
+      .lang-multiselect input[type="text"][disabled] {
+        background: rgba(43, 42, 40, 0.08);
+        cursor: not-allowed;
+      }
+      .selected-langs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .canvas-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+      .canvas-toggle input {
+        margin: 0;
+        accent-color: var(--primary);
+      }
+      .selected-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(43, 42, 40, 0.18);
+        background: rgba(43, 42, 40, 0.08);
+        padding: 6px 10px;
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+      .selected-pill button {
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        font-size: 12px;
+        color: var(--text-secondary);
+        padding: 0;
+      }
+      .result-tags {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 8px 12px;
+        align-items: center;
+        margin-bottom: 24px;
+      }
+      .tag-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+      }
+      .tag-list,
+      .result-tags .tag-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .tag {
+        border-radius: 999px;
+        border: 1px solid rgba(43, 42, 40, 0.16);
+        background: rgba(43, 42, 40, 0.06);
+        color: var(--text-secondary);
+        font-size: 11px;
+        padding: 4px 10px;
+      }
+      .tag.is-empty {
+        background: rgba(255, 59, 48, 0.12);
+        border-color: rgba(255, 59, 48, 0.25);
+        color: var(--danger);
+      }
+      .result-area {
+        width: 100%;
+        min-height: 320px;
+        border-radius: 24px;
+        border: 1px solid rgba(43, 42, 40, 0.15);
+        background: rgba(255, 255, 255, 0.96);
+        padding: 18px 20px;
+        color: var(--text-primary);
+        font-family: "JetBrains Mono", "SFMono-Regular", ui-monospace, SFMono, Menlo, Monaco, Consolas, "Courier New", monospace;
+        resize: vertical;
+      }
+      .result-area:focus {
+        outline: 2px solid rgba(17, 17, 17, 0.25);
+        outline-offset: 3px;
+      }
+      .result-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin: 20px 0;
+      }
+      .result-button {
+        border-radius: 14px;
+        padding: 14px 0;
+        font-weight: 600;
+        border: 1px solid rgba(43, 42, 40, 0.18);
+        transition: background 0.15s ease;
+      }
+      .result-button.secondary {
+        background: rgba(43, 42, 40, 0.08);
+        color: var(--text-primary);
+      }
+      .result-button.primary {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+        box-shadow: 0 12px 24px rgba(17, 17, 17, 0.25);
+      }
+      .restart-button {
+        width: 100%;
+        margin-top: 8px;
+        border-radius: 18px;
+        border: 1px solid rgba(43, 42, 40, 0.18);
+        background: rgba(43, 42, 40, 0.08);
+        padding: 12px 0;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+      .retry-hint {
+        margin: 12px 0 0;
+        font-size: 12px;
+        color: var(--text-secondary);
+        text-align: center;
+      }
+      .result-note {
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--text-secondary);
+        text-align: center;
+      }
+      .brand-title {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+      .status-message {
+        transition: opacity 0.3s ease;
+      }
+      .status-message.fade-out {
+        opacity: 0;
+      }
+      .tip-box {
+        margin-top: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(43, 42, 40, 0.08);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+      .tip-chip {
+        background: var(--primary);
+        color: #fff;
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+      }
+      .toast {
+        position: fixed;
+        bottom: 32px;
+        left: 50%;
+        transform: translate(-50%, 20px);
+        background: var(--text-primary);
+        color: #fff;
+        padding: 10px 18px;
+        border-radius: 18px;
+        font-size: 12px;
+        box-shadow: 0 12px 24px rgba(17, 17, 17, 0.2);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+        z-index: 9999;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      .status-check {
+        margin-right: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .spinner.hidden {
+        opacity: 0;
+      }
+      .status-message {
+        transition: opacity 0.35s ease;
+      }
+      .status-message.fade-out {
+        opacity: 0;
+      }
+      .toast {
+        position: fixed;
+        bottom: 32px;
+        left: 50%;
+        transform: translate(-50%, 20px);
+        background: var(--text-primary);
+        color: #fff;
+        padding: 10px 18px;
+        border-radius: 18px;
+        font-size: 12px;
+        box-shadow: 0 12px 24px rgba(17, 17, 17, 0.2);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+        z-index: 9999;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      .tip-box {
+        margin-top: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(43, 42, 40, 0.08);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+      .tip-chip {
+        background: var(--primary);
+        color: #fff;
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+      }
+      .status-check {
+        margin-right: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .tip-chip {
+        background: var(--primary);
+        color: #fff;
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+      }
+      .instructions-toggle {
+        font-size: 12px;
+        padding: 6px 10px;
+      }
+      .instructions-body {
+        margin-top: 12px;
+        overflow: hidden;
+        transition: max-height 0.25s ease, margin-top 0.25s ease;
+      }
+      .result-tags {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 8px 12px;
+        align-items: center;
+        margin-bottom: 24px;
+      }
+      .tag-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+      }
+      .tag-list,
+      .result-tags .tag-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .tag {
+        border-radius: 999px;
+        border: 1px solid rgba(43, 42, 40, 0.16);
+        background: rgba(43, 42, 40, 0.06);
+        color: var(--text-secondary);
+        font-size: 11px;
+        padding: 4px 10px;
+      }
+      .tag.is-empty {
+        background: rgba(255, 59, 48, 0.12);
+        border-color: rgba(255, 59, 48, 0.25);
+        color: var(--danger);
+      }
+      .result-area {
+        width: 100%;
+        min-height: 320px;
+        border-radius: 24px;
+        border: 1px solid rgba(43, 42, 40, 0.15);
+        background: rgba(255, 255, 255, 0.96);
+        padding: 18px 20px;
+        color: var(--text-primary);
+        font-family: "JetBrains Mono", "SFMono-Regular", ui-monospace, SFMono, Menlo, Monaco, Consolas, "Courier New", monospace;
+        resize: vertical;
+      }
+      .result-area:focus {
+        outline: 2px solid rgba(17, 17, 17, 0.25);
+        outline-offset: 3px;
+      }
+      .support-text {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin: 14px 0 0;
+      }
+      .alert {
+        border-radius: 12px;
+        padding: 12px 14px;
+        background: rgba(255, 59, 48, 0.1);
+        color: var(--danger);
+        border: 1px solid rgba(255, 59, 48, 0.28);
+        font-size: 12px;
+      }
+      .alert.info {
+        background: rgba(43, 42, 40, 0.06);
+        border-color: rgba(43, 42, 40, 0.2);
+        color: var(--text-secondary);
+      }
+      .loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 42px 0;
+      }
+      .spinner {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 3px solid rgba(34, 30, 24, 0.18);
+        border-top-color: var(--primary);
+        animation: spin 1s linear infinite;
+        transition: opacity 0.25s ease;
+      }
+      @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      .actions-row {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 16px;
+      }
+      .muted { color: var(--muted); }
+      .hidden { display: none !important; }
+      .steps {
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 10px;
+      }
+      .steps li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(43, 42, 40, 0.04);
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      .steps .index {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 8px;
+        background: rgba(17, 17, 17, 0.1);
+        color: var(--text-primary);
+        font-size: 11px;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header">
+        <div class="brand">
+          <h1>Textify</h1>
+          <p class="subtitle" data-i18n="brand.subtitle">Workspace for extracting text from images</p>
+        </div>
+        <button id="language-toggle" class="lang-toggle" type="button" aria-pressed="false" aria-label="Switch to Korean">한국어</button>
+      </header>
+
+      <main>
+        <section id="view-welcome" class="panel">
+          <article class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 data-i18n="welcome.instructionsTitle">How to use</h2>
+                <span class="badge" data-i18n="welcome.instructionsBadge">2 steps</span>
+              </div>
+              <button id="toggle-instructions" class="ghost instructions-toggle" type="button" aria-expanded="true" aria-label="Collapse steps">▼</button>
+            </div>
+            <div id="instructions-body" class="instructions-body">
+              <ol class="steps">
+                <li><span class="index">1</span><span data-i18n="welcome.step1">Upload an image or select one from the canvas.</span></li>
+                <li><span class="index">2</span><span data-i18n="welcome.step2" data-i18n-html="true">Press <strong>Extract Text</strong> to review and copy or insert the result.</span></li>
+              </ol>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2 data-i18n="source.title">Image source</h2>
+              <span class="badge" data-i18n="source.badge">Upload / Canvas selection</span>
+            </div>
+            <div class="source-mode">
+              <div class="mode-select" role="radiogroup" aria-label="Image source" data-i18n-aria-label="source.modeAria">
+                <label class="mode-option">
+                  <input id="source-mode-canvas" type="radio" name="source-mode" value="canvas" checked />
+                  <span data-i18n="source.modeCanvas">Canvas</span>
+                </label>
+                <label class="mode-option">
+                  <input id="source-mode-upload" type="radio" name="source-mode" value="upload" />
+                  <span data-i18n="source.modeUpload">Upload files</span>
+                </label>
+              </div>
+            </div>
+            <div id="source-panel-canvas" class="source-panel">
+              <p id="canvas-status" class="source-status" data-i18n="source.canvasStatusEmpty">No images selected yet.</p>
+              <p id="canvas-note" class="source-note" data-i18n="source.canvasHintEmpty">Select images on the canvas or upload files instead.</p>
+            </div>
+            <div id="source-panel-upload" class="source-panel hidden">
+              <div id="drop" class="drop">
+                <h3 data-i18n="source.dropTitle">Choose an image</h3>
+                <p data-i18n="source.dropDescription">PNG and JPG files are supported. You can also select images directly from the Figma canvas.</p>
+                <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;">
+                  <input id="file" type="file" accept="image/png, image/jpeg" multiple style="display:none"/>
+                  <button id="btn-pick" class="ghost" type="button" data-i18n="source.chooseFile">Choose file</button>
+                  <button id="btn-clear" class="ghost hidden" type="button" style="border-style:dashed;" data-i18n="source.resetUploads">Reset upload</button>
+                </div>
+                <div id="files" class="chips"></div>
+              </div>
+              <p class="support-text" data-i18n="source.multiSelectHint">Selecting multiple layers processes all of them at once.</p>
+            </div>
+            <div id="setup-error" class="alert hidden" style="margin-top:16px;" data-i18n="errors.backendNotConfigured">The backend endpoint is not configured. Contact the plugin developer.</div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2 data-i18n="language.title">Language options</h2>
+              <span class="badge" data-i18n="language.badge">Languages & cleanup</span>
+            </div>
+            <div class="options-grid">
+              <div>
+                <div class="mode-select" role="radiogroup" aria-label="Language mode" data-i18n-aria-label="language.modeAria">
+                  <label class="mode-option">
+                    <input id="mode-auto" type="radio" name="lang-mode" value="auto" checked />
+                    <span data-i18n="language.modeAuto">Detect language automatically</span>
+                  </label>
+                  <label class="mode-option">
+                    <input id="mode-manual" type="radio" name="lang-mode" value="manual" />
+                    <span data-i18n="language.modeManual">Specify languages</span>
+                  </label>
+                </div>
+                <p class="support-text" style="margin:8px 0 0;" data-i18n="language.modeHelp">Automatic detection works in most cases. If the result is inaccurate, set the language and try again.</p>
+              </div>
+              <div id="lang-advanced" class="lang-advanced disabled" aria-disabled="true">
+                <div class="lang-label" data-i18n="language.specificLabel">Specific languages</div>
+                <p class="support-text" style="margin:4px 0 0;" data-i18n="language.specificHelp">You can select up to three languages.</p>
+                <div class="quick-lang-chips" id="lang-quick">
+                  <button type="button" data-code="en" data-i18n="language.quick.english">English</button>
+                  <button type="button" data-code="ko" data-i18n="language.quick.korean">Korean</button>
+                  <button type="button" data-code="ja" data-i18n="language.quick.japanese">Japanese</button>
+                  <button type="button" data-code="zh" data-i18n="language.quick.chinese">Chinese</button>
+                  <button type="button" data-code="es" data-i18n="language.quick.spanish">Spanish</button>
+                </div>
+                <div class="lang-multiselect">
+                  <label class="lang-label" for="lang-input" data-i18n="language.searchLabel">Search other languages</label>
+                  <input id="lang-input" type="text" list="lang-options" placeholder="Choose a language" autocomplete="off" disabled data-i18n-placeholder="language.searchPlaceholder" />
+                  <datalist id="lang-options">
+                    <option value="English" data-code="en" data-i18n-value="language.options.english"></option>
+                    <option value="Korean" data-code="ko" data-i18n-value="language.options.korean"></option>
+                    <option value="Japanese" data-code="ja" data-i18n-value="language.options.japanese"></option>
+                    <option value="Chinese" data-code="zh" data-i18n-value="language.options.chinese"></option>
+                    <option value="Spanish" data-code="es" data-i18n-value="language.options.spanish"></option>
+                    <option value="French" data-code="fr" data-i18n-value="language.options.french"></option>
+                    <option value="German" data-code="de" data-i18n-value="language.options.german"></option>
+                    <option value="Italian" data-code="it" data-i18n-value="language.options.italian"></option>
+                    <option value="Portuguese" data-code="pt" data-i18n-value="language.options.portuguese"></option>
+                    <option value="Russian" data-code="ru" data-i18n-value="language.options.russian"></option>
+                  </datalist>
+                </div>
+                <div class="selected-langs" id="lang-selected"></div>
+              </div>
+              <div class="actions-row">
+                <button id="btn-confirm" class="primary" type="button" data-i18n="language.confirm">Extract text</button>
+              </div>
+            </div>
+            <div id="welcome-error" class="alert hidden"></div>
+          </article>
+        </section>
+
+        <section id="view-loading" class="panel hidden">
+          <article class="card">
+            <div class="card-header">
+              <h2 data-i18n="loading.title">Processing image</h2>
+              <span class="badge" data-i18n="loading.badge">In progress</span>
+            </div>
+            <div class="loading">
+              <div id="loading-spinner" class="spinner"></div>
+              <div id="status" class="muted status-message">Sending request...</div>
+              <div class="tip-box" role="note">
+                <span class="tip-chip">TIP</span>
+                <span data-i18n="loading.tip">Line breaks are tidied up automatically.</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section id="view-result" class="panel hidden">
+          <article class="card">
+            <div class="card-header">
+              <h2 data-i18n="result.title">Result</h2>
+              <span class="badge" data-i18n="result.badge">OCR output</span>
+            </div>
+            <div class="result-tags">
+              <span class="tag-label" data-i18n="result.languagesLabel">Languages applied</span>
+              <div class="tag-list" id="result-langs"></div>
+              <span class="tag-label" data-i18n="result.lineBreaksLabel">Line breaks</span>
+              <div class="tag-row"><span class="tag" data-i18n="result.lineBreaksValue">Automatic</span></div>
+            </div>
+            <textarea id="out" class="result-area" placeholder="Extracted text will appear here." data-i18n-placeholder="result.placeholder"></textarea>
+            <div class="result-actions">
+              <button id="btn-copy" class="result-button secondary" type="button" data-i18n="result.copy">Copy</button>
+              <button id="btn-insert" class="result-button primary" type="button" data-i18n="result.insert">Insert to canvas</button>
+            </div>
+            <button id="btn-restart" class="restart-button" type="button" data-i18n="result.restart">Start over</button>
+
+            <p class="result-note" data-i18n="result.note">If the result isn't what you need, select languages and try again.</p>
+          </article>
+        </section>
+
+        <section id="view-error" class="panel hidden">
+          <article class="card" style="border-color: rgba(255, 59, 48, 0.25);">
+            <div class="card-header">
+              <h2 data-i18n="error.title">Something went wrong</h2>
+              <span class="badge" data-i18n="error.badge">Error</span>
+            </div>
+            <div style="display:grid;gap:16px;">
+              <div id="fatal" class="alert" style="margin-top:0;" data-i18n="error.message">An error occurred.</div>
+              <div class="actions-row">
+                <button id="btn-back" class="primary" type="button" data-i18n="error.back">Back to start</button>
+              </div>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script>
+      window.addEventListener("load", () => {
+        const $ = (id) => document.getElementById(id);
+        const postToPlugin = (pluginMessage) => {
+          try {
+            parent.postMessage({ pluginMessage }, "*");
+          } catch (error) {
+            console.warn("Textify: postMessage failed", error);
+          }
+        };
+
+        const DEFAULT_BACKEND_ENDPOINT = "http://localhost:3000/api/ocr";
+        const params = new URLSearchParams(window.location.search);
+        const backendConfig = {
+          endpoint: params.get("backend")?.trim() || DEFAULT_BACKEND_ENDPOINT
+        };
+
+        const appHeader = document.querySelector(".app-header");
+
+        const show = (el) => el && el.classList.remove("hidden");
+        const hide = (el) => el && el.classList.add("hidden");
+        const panels = ["view-welcome", "view-loading", "view-result", "view-error"];
+        const goto = (name) => {
+          panels.forEach((id) => {
+            const panel = $(id);
+            if (!panel) return;
+            id === name ? show(panel) : hide(panel);
+          });
+          if (appHeader) {
+            if (name === "view-result" || name === "view-loading") appHeader.classList.add("hidden");
+            else appHeader.classList.remove("hidden");
+          }
+          if (name === "view-loading") {
+            resetStatus();
+            startLoadingStatusCycle();
+          } else {
+            stopLoadingStatusCycle();
+          }
+        };
+
+        let uploadBytes = [];
+        let uploadNames = [];
+        let autoDetect = true;
+        let manualEnabled = false;
+        let selectedLanguages = [];
+        let useCanvasSelection = true;
+        let sourceMode = "canvas";
+        let canvasSelectionCount = 0;
+        let canvasImageCount = 0;
+        let loadingMessageInterval = null;
+        let toastTimer = null;
+        let lastWelcomeErrorKey = null;
+        let lastWelcomeErrorArgs = null;
+
+        const drop = $("drop");
+        const fileInput = $("file");
+        const pickButton = $("btn-pick");
+        const clearButton = $("btn-clear");
+        const filesBox = $("files");
+        const welcomeError = $("welcome-error");
+        const setupError = $("setup-error");
+        const outBox = $("out");
+        const instructionsBody = $("instructions-body");
+        const instructionsToggle = $("toggle-instructions");
+        const confirmButton = $("btn-confirm");
+        const restartButton = $("btn-restart");
+        const backButton = $("btn-back");
+        const copyButton = $("btn-copy");
+        const insertButton = $("btn-insert");
+        const statusLabel = $("status");
+        const toast = document.getElementById("toast");
+        const modeRadios = Array.from(document.querySelectorAll('input[name="lang-mode"]'));
+        const MODE_AUTO = "auto";
+        const MODE_MANUAL = "manual";
+        const langAdvancedBlock = $("lang-advanced");
+        const quickLangContainer = $("lang-quick");
+        const langInput = document.getElementById("lang-input");
+        const langSelectedList = $("lang-selected");
+        const langDatalist = document.getElementById("lang-options");
+        const retryHint = $("retry-hint");
+        const resultLangs = $("result-langs");
+        const loadingSpinner = document.getElementById("loading-spinner");
+        const languageToggle = document.getElementById("language-toggle");
+        const sourceModeRadios = Array.from(document.querySelectorAll('input[name="source-mode"]'));
+        const sourcePanelCanvas = document.getElementById("source-panel-canvas");
+        const sourcePanelUpload = document.getElementById("source-panel-upload");
+        const canvasStatusLabel = document.getElementById("canvas-status");
+        const canvasNoteLabel = document.getElementById("canvas-note");
+
+        const DEFAULT_LANGUAGE = "en";
+        const translations = {
+          en: {
+            brand: {
+              subtitle: "Workspace for extracting text from images"
+            },
+            welcome: {
+              instructionsTitle: "How to use",
+              instructionsBadge: "2 steps",
+              step1: "Upload an image or select one from the canvas.",
+              step2: "Press <strong>Extract Text</strong> to review and copy or insert the result.",
+              collapseSteps: "Collapse steps",
+              expandSteps: "Expand steps"
+            },
+            source: {
+              title: "Image source",
+              badge: "Upload / Canvas selection",
+              modeAria: "Image source",
+              modeCanvas: "Canvas",
+              modeUpload: "Upload files",
+              dropTitle: "Choose an image",
+              dropDescription: "PNG and JPG files are supported. You can also select images directly from the Figma canvas.",
+              chooseFile: "Choose file",
+              resetUploads: "Reset upload",
+              multiSelectHint: "Selecting multiple layers processes all of them at once.",
+              useCanvasSelection: "Use selected images from the canvas",
+              canvasStatusEmpty: "No images selected yet.",
+              canvasHintEmpty: "Select images on the canvas or upload files instead.",
+              canvasStatusCount: "Canvas has {count} image(s) ready.",
+              canvasHintReady: "Press Extract Text to see the result.",
+              canvasStatusNoImages: "No extractable images in the current selection.",
+              canvasHintNoImages: "Select different layers or upload files instead."
+            },
+            language: {
+              title: "Language options",
+              badge: "Languages & cleanup",
+              modeAria: "Language mode",
+              modeAuto: "Detect language automatically",
+              modeManual: "Specify languages",
+              modeHelp: "Automatic detection works in most cases. If the result is inaccurate, set the language and try again.",
+              specificLabel: "Specific languages",
+              specificHelp: "You can select up to three languages.",
+              quick: {
+                english: "English",
+                korean: "Korean",
+                japanese: "Japanese",
+                chinese: "Chinese",
+                spanish: "Spanish"
+              },
+              searchLabel: "Search other languages",
+              searchPlaceholder: "Choose a language",
+              options: {
+                english: "English",
+                korean: "Korean",
+                japanese: "Japanese",
+                chinese: "Chinese",
+                spanish: "Spanish",
+                french: "French",
+                german: "German",
+                italian: "Italian",
+                portuguese: "Portuguese",
+                russian: "Russian"
+              },
+              confirm: "Extract text",
+              autoDetectLabel: "Auto detection",
+              chipNeedSelection: "Language selection required",
+              chipAuto: "Auto detection",
+              chipNone: "No language selected",
+              removeAria: "Remove {language}",
+              toggleToKorean: "Switch to Korean",
+              toggleToEnglish: "Switch to English",
+              buttonLabelKo: "한국어",
+              buttonLabelEn: "English"
+            },
+            loading: {
+              title: "Processing image",
+              badge: "In progress",
+              tip: "Line breaks are tidied up automatically.",
+              defaultStatus: "Sending request...",
+              processingFallback: "Processing...",
+              messages: [
+                "Reading the image...",
+                "Extracting text...",
+                "Just a moment, gathering characters."
+              ]
+            },
+            result: {
+              title: "Result",
+              badge: "OCR output",
+              languagesLabel: "Languages applied",
+              lineBreaksLabel: "Line breaks",
+              lineBreaksValue: "Automatic",
+              placeholder: "Extracted text will appear here.",
+              copy: "Copy",
+              insert: "Insert to canvas",
+              restart: "Start over",
+              note: "If the result isn't what you need, select languages and try again.",
+              statusComplete: "<span class=\"status-check\">✔</span> Extraction complete!"
+            },
+            error: {
+              title: "Something went wrong",
+              badge: "Error",
+              message: "An error occurred.",
+              back: "Back to start"
+            },
+            errors: {
+              backendNotConfigured: "The backend endpoint is not configured. Contact the plugin developer.",
+              backendTestMissing: "Backend isn't configured, so testing cannot continue. Replace DEFAULT_BACKEND_ENDPOINT in ui.html.",
+              backendInvalid: "The backend endpoint is not configured correctly.",
+              needsImage: "Upload an image or select one from the canvas.",
+              backendEndpointRequired: "The backend endpoint is not configured.",
+              backendResponseParse: "Failed to parse the backend response.",
+              backendUnreachable: "Failed to reach the backend. Check the endpoint, networkAccess in manifest.json, and that the server is running.",
+              unknown: "Unknown cause",
+              selectionNone: "No objects selected. Upload an image or select layers, then try again.",
+              selectionNoBitmap: "No extractable bitmap layers in the selection. Select the correct layer and try again.",
+              prefix: "Error: {message}"
+            },
+            toast: {
+              copied: "Copied to clipboard."
+            }
+          },
+          ko: {
+            brand: {
+              subtitle: "이미지에서 텍스트를 추출하는 작업 공간"
+            },
+            welcome: {
+              instructionsTitle: "사용 방법",
+              instructionsBadge: "2 단계",
+              step1: "이미지를 업로드하거나, 캔버스에서 이미지를 선택해주세요.",
+              step2: "<strong>텍스트 추출</strong>을 눌러 결과를 확인하고 복사/삽입합니다.",
+              collapseSteps: "단계 접기",
+              expandSteps: "단계 펼치기"
+            },
+            source: {
+              title: "이미지 소스",
+              badge: "업로드 · 캔버스 선택",
+              modeAria: "이미지 소스",
+              modeCanvas: "캔버스",
+              modeUpload: "파일 업로드",
+              dropTitle: "이미지를 선택하세요",
+              dropDescription: "PNG · JPG를 지원합니다. Figma 캔버스의 이미지를 선택해도 됩니다.",
+              chooseFile: "파일 선택",
+              resetUploads: "업로드 초기화",
+              multiSelectHint: "여러 레이어를 선택하면 모두 한 번에 처리합니다.",
+              useCanvasSelection: "캔버스에서 선택한 이미지 사용",
+              canvasStatusEmpty: "아직 이미지가 선택되지 않았습니다.",
+              canvasHintEmpty: "캔버스에서 이미지를 선택하거나, 파일을 직접 업로드할 수 있습니다.",
+              canvasStatusCount: "캔버스에서 {count}개의 이미지가 선택되었습니다.",
+              canvasHintReady: "텍스트 추출 버튼을 눌러 결과를 확인하세요.",
+              canvasStatusNoImages: "선택한 객체에 추출 가능한 이미지가 없습니다.",
+              canvasHintNoImages: "다른 레이어를 선택하거나 파일을 업로드하세요."
+            },
+            language: {
+              title: "언어 옵션",
+              badge: "언어 · 정리",
+              modeAria: "언어 모드",
+              modeAuto: "자동으로 언어 감지",
+              modeManual: "언어 지정하기",
+              modeHelp: "자동 감지는 대부분의 경우 잘 작동합니다. 결과가 부정확하면 언어를 설정한 후 다시 시도해보세요.",
+              specificLabel: "특정 언어",
+              specificHelp: "최대 3개의 언어를 선택할 수 있습니다.",
+              quick: {
+                english: "영어",
+                korean: "한국어",
+                japanese: "일본어",
+                chinese: "중국어",
+                spanish: "스페인어"
+              },
+              searchLabel: "다른 언어 검색",
+              searchPlaceholder: "언어를 선택하세요",
+              options: {
+                english: "영어",
+                korean: "한국어",
+                japanese: "일본어",
+                chinese: "중국어",
+                spanish: "스페인어",
+                french: "프랑스어",
+                german: "독일어",
+                italian: "이탈리아어",
+                portuguese: "포르투갈어",
+                russian: "러시아어"
+              },
+              confirm: "텍스트 추출",
+              autoDetectLabel: "자동 감지",
+              chipNeedSelection: "언어 선택 필요",
+              chipAuto: "자동 감지",
+              chipNone: "언어 미선택",
+              removeAria: "{language} 제거",
+              toggleToKorean: "한국어로 전환",
+              toggleToEnglish: "영어로 전환",
+              buttonLabelKo: "한국어",
+              buttonLabelEn: "English"
+            },
+            loading: {
+              title: "이미지 처리 중",
+              badge: "진행 중",
+              tip: "줄바꿈은 자동으로 정리됩니다.",
+              defaultStatus: "요청을 전송하고 있습니다...",
+              processingFallback: "처리 중입니다...",
+              messages: [
+                "이미지를 읽고 있어요...",
+                "텍스트를 추출하는 중입니다...",
+                "조금만 기다려주세요, 글자를 모으고 있습니다."
+              ]
+            },
+            result: {
+              title: "결과",
+              badge: "OCR Output",
+              languagesLabel: "적용한 언어",
+              lineBreaksLabel: "줄바꿈 정리",
+              lineBreaksValue: "자동",
+              placeholder: "추출된 텍스트가 여기에 표시됩니다.",
+              copy: "복사하기",
+              insert: "캔버스에 삽입",
+              restart: "다시 하기",
+              note: "원하지 않는 결과가 나온다면 언어를 선택하고 다시 시도해보세요.",
+              statusComplete: "<span class=\"status-check\">✔</span> 추출이 완료되었습니다!"
+            },
+            error: {
+              title: "문제가 발생했습니다",
+              badge: "Error",
+              message: "오류가 발생했습니다.",
+              back: "처음으로"
+            },
+            errors: {
+              backendNotConfigured: "백엔드 엔드포인트가 설정되지 않았습니다. 플러그인 개발자에게 문의하세요.",
+              backendTestMissing: "백엔드가 설정되지 않아 테스트를 진행할 수 없습니다. 개발자는 ui.html의 DEFAULT_BACKEND_ENDPOINT를 교체하세요.",
+              backendInvalid: "백엔드 엔드포인트가 올바르게 설정되지 않았습니다.",
+              needsImage: "이미지를 업로드하거나, 캔버스에서 이미지를 선택해주세요.",
+              backendEndpointRequired: "백엔드 엔드포인트가 설정되지 않았습니다.",
+              backendResponseParse: "백엔드 응답을 파싱하지 못했습니다.",
+              backendUnreachable: "백엔드에 연결할 수 없습니다. 엔드포인트, manifest.json의 networkAccess, 서버 실행 상태를 확인하세요.",
+              unknown: "원인 불명",
+              selectionNone: "선택된 객체가 없습니다. 이미지 업로드 또는 레이어 선택 후 재시도하세요.",
+              selectionNoBitmap: "선택 영역에 추출 가능한 비트맵 레이어가 없습니다. 정확한 레이어를 선택한 뒤 다시 시도하세요.",
+              prefix: "오류: {message}"
+            },
+            toast: {
+              copied: "클립보드에 복사되었습니다."
+            }
+          }
+        };
+
+        let currentLanguage = DEFAULT_LANGUAGE;
+        let defaultStatusMessage = "";
+        let loadingMessages = [];
+
+        const getTranslationFor = (lang, key) => {
+          if (!translations[lang]) return undefined;
+          return key.split(".").reduce((acc, part) => (
+            acc && Object.prototype.hasOwnProperty.call(acc, part) ? acc[part] : undefined
+          ), translations[lang]);
+        };
+
+        const formatTranslation = (value, vars) => {
+          if (!vars) return value;
+          return Object.keys(vars).reduce(
+            (result, token) => result.replace(new RegExp(`{${token}}`, "g"), vars[token]),
+            value
+          );
+        };
+
+        const t = (key, vars = {}, lang = currentLanguage) => {
+          let raw = getTranslationFor(lang, key);
+          if (raw === undefined && lang !== DEFAULT_LANGUAGE) {
+            raw = getTranslationFor(DEFAULT_LANGUAGE, key);
+          }
+          if (raw === undefined) return key;
+          if (typeof raw === "string") {
+            return formatTranslation(raw, vars);
+          }
+          if (Array.isArray(raw)) {
+            return raw.slice();
+          }
+          return raw;
+        };
+
+        const applyStaticTranslations = () => {
+          document.querySelectorAll('[data-i18n]').forEach((el) => {
+            const key = el.dataset.i18n;
+            if (!key) return;
+            const value = t(key);
+            if (value == null) return;
+            if (el.dataset.i18nHtml === "true") {
+              el.innerHTML = value;
+            } else {
+              el.textContent = value;
+            }
+          });
+          document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+            const key = el.dataset.i18nPlaceholder;
+            if (!key) return;
+            const value = t(key);
+            if (typeof value === "string") {
+              el.setAttribute("placeholder", value);
+            }
+          });
+          document.querySelectorAll('[data-i18n-value]').forEach((el) => {
+            const key = el.dataset.i18nValue;
+            if (!key) return;
+            const value = t(key);
+            if (typeof value === "string") {
+              el.value = value;
+              el.textContent = value;
+            }
+          });
+          document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => {
+            const key = el.dataset.i18nAriaLabel;
+            if (!key) return;
+            const value = t(key);
+            if (typeof value === "string") {
+              el.setAttribute("aria-label", value);
+            }
+          });
+        };
+
+        let instructionsOpen = true;
+        const updateInstructions = () => {
+          if (!instructionsBody || !instructionsToggle) return;
+          const expanded = instructionsOpen;
+          instructionsToggle.setAttribute("aria-expanded", String(expanded));
+          instructionsToggle.setAttribute(
+            "aria-label",
+            expanded ? t("welcome.collapseSteps") : t("welcome.expandSteps")
+          );
+          instructionsToggle.textContent = expanded ? "▼" : "▲";
+          if (expanded) {
+            instructionsBody.style.maxHeight = `${instructionsBody.scrollHeight}px`;
+            instructionsBody.style.marginTop = "12px";
+          } else {
+            instructionsBody.style.maxHeight = "0";
+            instructionsBody.style.marginTop = "0";
+          }
+        };
+        updateInstructions();
+        if (instructionsToggle) {
+          instructionsToggle.addEventListener("click", () => {
+            instructionsOpen = !instructionsOpen;
+            updateInstructions();
+          });
+        }
+
+        const quickLangButtons = quickLangContainer
+          ? Array.from(quickLangContainer.querySelectorAll("button"))
+          : [];
+
+        const languageLabelMap = new Map();
+
+        const refreshLanguageLabelMap = () => {
+          const previous = new Map(languageLabelMap);
+          languageLabelMap.clear();
+          languageLabelMap.set("auto", t("language.autoDetectLabel"));
+          if (langDatalist) {
+            Array.from(langDatalist.options).forEach((option) => {
+              const code = (option.dataset.code || option.value || "").trim().toLowerCase();
+              const label = option.value.trim() || code.toUpperCase();
+              if (code) languageLabelMap.set(code, label);
+            });
+          }
+          quickLangButtons.forEach((btn) => {
+            const code = (btn.dataset.code || "").trim().toLowerCase();
+            const label = (btn.textContent || "").trim();
+            if (code && label) languageLabelMap.set(code, label);
+          });
+          selectedLanguages.forEach((code) => {
+            const normalized = (code || "").trim().toLowerCase();
+            if (!normalized || languageLabelMap.has(normalized)) return;
+            const fallback = previous.get(normalized) || normalized.toUpperCase();
+            languageLabelMap.set(normalized, fallback);
+          });
+        };
+
+        const MAX_LANG_SELECTION = 3;
+
+        const getLanguageLabel = (code) => {
+          if (!code) return "";
+          const normalized = code.trim().toLowerCase();
+          return languageLabelMap.get(normalized) || normalized.toUpperCase();
+        };
+
+        const registerLanguageLabel = (code, label) => {
+          const normalized = code.trim().toLowerCase();
+          if (!normalized) return;
+          const textValue = (label || "").trim();
+          if (textValue) languageLabelMap.set(normalized, textValue);
+        };
+
+        const updateSourcePanels = () => {
+          if (sourcePanelCanvas) sourcePanelCanvas.classList.toggle("hidden", sourceMode !== "canvas");
+          if (sourcePanelUpload) sourcePanelUpload.classList.toggle("hidden", sourceMode !== "upload");
+        };
+
+        const updateCanvasStatusUI = () => {
+          if (!canvasStatusLabel || !canvasNoteLabel) return;
+          if (canvasImageCount > 0) {
+            canvasStatusLabel.textContent = t("source.canvasStatusCount", { count: canvasImageCount });
+            canvasNoteLabel.textContent = t("source.canvasHintReady");
+            return;
+          }
+          if (canvasSelectionCount > 0) {
+            canvasStatusLabel.textContent = t("source.canvasStatusNoImages");
+            canvasNoteLabel.textContent = t("source.canvasHintNoImages");
+            return;
+          }
+          canvasStatusLabel.textContent = t("source.canvasStatusEmpty");
+          canvasNoteLabel.textContent = t("source.canvasHintEmpty");
+        };
+
+        const setSourceMode = (mode) => {
+          const next = mode === "upload" ? "upload" : "canvas";
+          if (sourceMode === next) {
+            sourceModeRadios.forEach((radio) => {
+              radio.checked = radio.value === next;
+            });
+          }
+          sourceMode = next;
+          useCanvasSelection = next === "canvas";
+          sourceModeRadios.forEach((radio) => {
+            radio.checked = radio.value === next;
+          });
+          updateSourcePanels();
+          updateCanvasStatusUI();
+          updateConfirmState();
+        };
+
+        const updateLanguageToggleUI = () => {
+          if (!languageToggle) return;
+          const targetLang = currentLanguage === "en" ? "ko" : "en";
+          const labelKey = targetLang === "ko" ? "language.buttonLabelKo" : "language.buttonLabelEn";
+          const ariaKey = targetLang === "ko" ? "language.toggleToKorean" : "language.toggleToEnglish";
+          const label = t(labelKey);
+          const ariaLabel = t(ariaKey);
+          const safeLabel = label && label !== labelKey ? label : targetLang.toUpperCase();
+          languageToggle.textContent = safeLabel;
+          if (ariaLabel) languageToggle.setAttribute("aria-label", ariaLabel);
+          languageToggle.setAttribute("aria-pressed", currentLanguage === "ko" ? "true" : "false");
+        };
+
+        const setLanguage = (lang) => {
+          const next = translations[lang] ? lang : DEFAULT_LANGUAGE;
+          currentLanguage = next;
+          document.documentElement.setAttribute("lang", next);
+          applyStaticTranslations();
+          setSourceMode(sourceMode);
+          refreshLanguageLabelMap();
+          updateSelectedLanguagesUI();
+          updateResultLangs();
+          updateLanguageToggleUI();
+          updateInstructions();
+          reapplyWelcomeError();
+          defaultStatusMessage = t("loading.defaultStatus");
+          const localizedMessages = t("loading.messages");
+          loadingMessages = Array.isArray(localizedMessages) ? localizedMessages : [];
+          if (statusLabel) {
+            statusLabel.textContent = defaultStatusMessage;
+          }
+          updateConfirmState();
+        };
+
+        const backendReady =
+          Boolean(backendConfig.endpoint) &&
+          !backendConfig.endpoint.includes(PLACEHOLDER_DOMAIN);
+
+        const isLanguageSelectionValid = () => {
+          const autoOn = autoDetect;
+          const manualOn = manualEnabled;
+          if (!autoOn && !manualOn) return false;
+          if (manualOn && selectedLanguages.length === 0) return false;
+          return true;
+        };
+
+        const updateConfirmState = () => {
+          if (!confirmButton) return;
+          const allowCanvas = useCanvasSelection && canvasImageCount > 0;
+          const hasSource = uploadBytes.length > 0 || allowCanvas;
+          const ready = backendReady && isLanguageSelectionValid() && hasSource;
+          confirmButton.disabled = !ready;
+        };
+
+        const updateResultLangs = () => {
+          if (!resultLangs) return;
+          resultLangs.innerHTML = "";
+          const makeChip = (label, code) => {
+            const span = document.createElement("span");
+            span.className = "tag";
+            if (code) span.dataset.code = code;
+            span.textContent = label;
+            return span;
+          };
+          if (manualEnabled && selectedLanguages.length) {
+            selectedLanguages.forEach((code) => {
+              resultLangs.appendChild(makeChip(getLanguageLabel(code), code));
+            });
+            return;
+          }
+          if (manualEnabled && !selectedLanguages.length) {
+            const chip = makeChip(t("language.chipNeedSelection"), "");
+            chip.classList.add("is-empty");
+            resultLangs.appendChild(chip);
+            return;
+          }
+          if (autoDetect) {
+            resultLangs.appendChild(makeChip(t("language.chipAuto"), "auto"));
+            return;
+          }
+          const fallback = makeChip(t("language.chipNone"), "");
+          fallback.classList.add("is-empty");
+          resultLangs.appendChild(fallback);
+        };
+
+        const updateRetryHint = () => {
+          if (!retryHint) return;
+          const shouldShow = autoDetect;
+          retryHint.classList.toggle("hidden", !shouldShow);
+        };
+
+        const getCurrentMode = () => (modeRadios.find((radio) => radio.checked)?.value || MODE_AUTO);
+
+        const updateModeState = () => {
+          const mode = getCurrentMode();
+          autoDetect = mode === MODE_AUTO;
+          manualEnabled = mode === MODE_MANUAL;
+          if (langAdvancedBlock) {
+            const disabled = !manualEnabled;
+            langAdvancedBlock.classList.toggle("disabled", disabled);
+            langAdvancedBlock.setAttribute("aria-disabled", disabled ? "true" : "false");
+          }
+          quickLangButtons.forEach((btn) => {
+            btn.disabled = !manualEnabled;
+          });
+          if (langInput instanceof HTMLInputElement) {
+            if (manualEnabled) {
+              langInput.removeAttribute("disabled");
+            } else {
+              langInput.setAttribute("disabled", "true");
+            }
+          }
+          updateResultLangs();
+          updateRetryHint();
+          updateConfirmState();
+        };
+
+        const setMode = (mode) => {
+          modeRadios.forEach((radio) => {
+            radio.checked = radio.value === mode;
+          });
+          updateModeState();
+          updateSelectedLanguagesUI();
+        };
+
+        const ensureManualMode = () => {
+          if (getCurrentMode() !== MODE_MANUAL) {
+            setMode(MODE_MANUAL);
+          }
+        };
+
+        const updateSelectedLanguagesUI = () => {
+          if (langSelectedList) {
+            langSelectedList.innerHTML = "";
+            selectedLanguages.forEach((code) => {
+              const pill = document.createElement("span");
+              pill.className = "selected-pill";
+              pill.dataset.code = code;
+              const labelSpan = document.createElement("span");
+              labelSpan.textContent = getLanguageLabel(code);
+              const remove = document.createElement("button");
+              remove.type = "button";
+              remove.dataset.code = code;
+              remove.setAttribute(
+                "aria-label",
+                t("language.removeAria", { language: getLanguageLabel(code) })
+              );
+              remove.textContent = "×";
+              pill.append(labelSpan, remove);
+              langSelectedList.appendChild(pill);
+            });
+          }
+          quickLangButtons.forEach((btn) => {
+            const code = (btn.dataset.code || "").trim().toLowerCase();
+            btn.classList.toggle("is-active", selectedLanguages.includes(code));
+          });
+          updateResultLangs();
+          updateConfirmState();
+        };
+
+        const resolveLanguageValue = (value) => {
+          if (typeof value !== "string") return undefined;
+          const trimmed = value.trim();
+          if (!trimmed) return undefined;
+          const lower = trimmed.toLowerCase();
+          for (const [code, label] of languageLabelMap.entries()) {
+            if (code === lower || label.toLowerCase() === lower) {
+              return { code, label };
+            }
+          }
+          const parenMatch = trimmed.match(/\(([^)]+)\)/);
+          if (parenMatch) {
+            const code = parenMatch[1].trim().toLowerCase();
+            const label = trimmed.replace(/\(([^)]+)\)/, "").trim() || code.toUpperCase();
+            registerLanguageLabel(code, label);
+            return { code, label };
+          }
+          registerLanguageLabel(lower, trimmed);
+          return { code: lower, label: trimmed };
+        };
+
+        const addLanguage = (code, label) => {
+          const normalized = (code || "").trim().toLowerCase();
+          if (!normalized || selectedLanguages.includes(normalized)) return;
+          if (selectedLanguages.length >= MAX_LANG_SELECTION) return;
+          if (label) registerLanguageLabel(normalized, label);
+          selectedLanguages = [...selectedLanguages, normalized];
+          updateSelectedLanguagesUI();
+          updateRetryHint();
+        };
+
+        const removeLanguage = (code) => {
+          const normalized = (code || "").trim().toLowerCase();
+          if (!normalized) return;
+          selectedLanguages = selectedLanguages.filter((entry) => entry !== normalized);
+          updateSelectedLanguagesUI();
+          updateRetryHint();
+        };
+
+        const tryAddLanguage = (value) => {
+          if (!manualEnabled) return;
+          const meta = resolveLanguageValue(value);
+          if (!meta) return;
+          addLanguage(meta.code, meta.label);
+        };
+
+        const setStatus = (message, options = {}) => {
+          if (!statusLabel) return;
+          const { html = false, immediate = false } = options;
+          if (immediate) {
+            if (html) {
+              statusLabel.innerHTML = message;
+            } else {
+              statusLabel.textContent = message;
+            }
+            statusLabel.classList.remove("fade-out");
+            return;
+          }
+          statusLabel.classList.add("fade-out");
+          setTimeout(() => {
+            if (!statusLabel) return;
+            if (html) {
+              statusLabel.innerHTML = message;
+            } else {
+              statusLabel.textContent = message;
+            }
+            statusLabel.classList.remove("fade-out");
+          }, 200);
+        };
+
+        const pickLoadingMessage = (exclude) => {
+          if (!Array.isArray(loadingMessages) || loadingMessages.length === 0) {
+            return t("loading.processingFallback");
+          }
+          let candidate = loadingMessages[Math.floor(Math.random() * loadingMessages.length)];
+          if (exclude && loadingMessages.length > 1) {
+            let guard = 0;
+            while (candidate === exclude && guard < 10) {
+              candidate = loadingMessages[Math.floor(Math.random() * loadingMessages.length)];
+              guard += 1;
+            }
+          }
+          return candidate;
+        };
+
+        const startLoadingStatusCycle = () => {
+          if (!statusLabel) return;
+          stopLoadingStatusCycle();
+          if (loadingSpinner) loadingSpinner.classList.remove("hidden");
+          let current = pickLoadingMessage();
+          setStatus(current, { immediate: true });
+          if (loadingMessages.length <= 1) return;
+          loadingMessageInterval = setInterval(() => {
+            current = pickLoadingMessage(current);
+            setStatus(current);
+          }, 1000);
+        };
+
+        const stopLoadingStatusCycle = () => {
+          if (loadingMessageInterval) {
+            clearInterval(loadingMessageInterval);
+            loadingMessageInterval = null;
+          }
+          if (loadingSpinner) loadingSpinner.classList.add("hidden");
+        };
+
+        const resetStatus = () => {
+          setStatus(defaultStatusMessage, { immediate: true });
+          if (loadingSpinner) loadingSpinner.classList.remove("hidden");
+        };
+
+        const showToast = (message) => {
+          if (!toast) return;
+          toast.textContent = message;
+          toast.classList.add("show");
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toast.classList.remove("show");
+          }, 2200);
+        };
+
+        const updateFilesUI = () => {
+          if (!filesBox) return;
+          filesBox.innerHTML = "";
+          if (!uploadNames.length) {
+            hide(clearButton);
+            return;
+          }
+          show(clearButton);
+          uploadNames.forEach((name) => {
+            const chip = document.createElement("span");
+            chip.className = "chip";
+            chip.textContent = name;
+            filesBox.appendChild(chip);
+          });
+        };
+
+        const resetUploads = () => {
+          uploadBytes = [];
+          uploadNames = [];
+          if (fileInput && fileInput instanceof HTMLInputElement) fileInput.value = "";
+          updateFilesUI();
+          updateConfirmState();
+        };
+
+        const filesToBytes = async (fileList) => {
+          uploadBytes = [];
+          uploadNames = [];
+          if (!fileList) {
+            updateFilesUI();
+            return;
+          }
+          for (const file of fileList) {
+            const buffer = await file.arrayBuffer();
+            uploadBytes.push(new Uint8Array(buffer));
+            uploadNames.push(file.name);
+          }
+          updateFilesUI();
+          updateConfirmState();
+        };
+
+        const bytesToBase64 = (bytesLike) => {
+          const bytes = bytesLike instanceof Uint8Array ? bytesLike : new Uint8Array(bytesLike);
+          let binary = "";
+          const chunk = 0x8000;
+          for (let i = 0; i < bytes.length; i += chunk) {
+            const slice = bytes.subarray(i, i + chunk);
+            binary += String.fromCharCode(...slice);
+          }
+          return btoa(binary);
+        };
+
+        const requestBackend = async (images) => {
+          if (!backendConfig.endpoint) {
+            throw new Error(t("errors.backendEndpointRequired"));
+          }
+          const activeLanguages = manualEnabled ? [...selectedLanguages] : [];
+          const payload = {
+            images: images.map(bytesToBase64),
+            autoDetect,
+            languages: activeLanguages
+          };
+          if (manualEnabled && activeLanguages.length === 1) {
+            payload.language = activeLanguages[0];
+          }
+          const headers = { "Content-Type": "application/json" };
+          let response;
+          try {
+            response = await fetch(backendConfig.endpoint, {
+              method: "POST",
+              headers,
+              body: JSON.stringify(payload)
+            });
+          } catch (error) {
+            console.warn("Textify: backend fetch failed", error);
+            throw new Error(t("errors.backendUnreachable"));
+          }
+          if (!response.ok) {
+            const text = await response.text().catch(() => "");
+            throw new Error(text || `HTTP ${response.status}`);
+          }
+          let data;
+          try {
+            data = await response.json();
+          } catch (error) {
+            throw new Error(t("errors.backendResponseParse"));
+          }
+          if (data?.error) {
+            throw new Error(data.error);
+          }
+          const texts = Array.isArray(data?.texts) ? data.texts : [];
+          return texts.map((value) => (typeof value === "string" ? value : ""));
+        };
+
+        const runOcr = async (images) => {
+          const texts = await requestBackend(images);
+          const seen = new Set();
+          const uniqueTexts = [];
+          for (const text of texts) {
+            const dedupKey = text.replace(/\s+/g, " ").trim();
+            if (dedupKey && !seen.has(dedupKey)) {
+              seen.add(dedupKey);
+              uniqueTexts.push(text);
+            }
+          }
+          const content = cleanText(uniqueTexts.join("\n\n"));
+          if (outBox && outBox instanceof HTMLTextAreaElement) outBox.value = content;
+          stopLoadingStatusCycle();
+          setStatus(t("result.statusComplete"), { html: true });
+          await new Promise((resolve) => setTimeout(resolve, 600));
+          goto("view-result");
+          updateRetryHint();
+          updateResultLangs();
+        };
+
+        const cleanText = (raw) => {
+          const text = typeof raw === "string" ? raw : String(raw ?? "");
+          return text
+            .replace(/-\n/g, "")
+            .replace(/\n{3,}/g, "\n\n")
+            .replace(/[ \t]+\n/g, "\n")
+            .trim();
+        };
+
+        const copyToClipboard = async (text) => {
+          try {
+            if (navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(text);
+              return true;
+            }
+          } catch (error) {
+            console.warn("Textify: clipboard API failed", error);
+          }
+          if (!(outBox instanceof HTMLTextAreaElement)) return false;
+          const prev = {
+            selectionStart: outBox.selectionStart,
+            selectionEnd: outBox.selectionEnd,
+            scrollTop: outBox.scrollTop
+          };
+          outBox.focus();
+          outBox.select();
+          const ok = document.execCommand && document.execCommand("copy");
+          if (typeof prev.selectionStart === "number" && typeof prev.selectionEnd === "number") {
+            outBox.selectionStart = prev.selectionStart;
+            outBox.selectionEnd = prev.selectionEnd;
+          }
+          if (typeof prev.scrollTop === "number") outBox.scrollTop = prev.scrollTop;
+          return !!ok;
+        };
+
+        const showFatal = (error) => {
+          stopLoadingStatusCycle();
+          const message = typeof error === "string"
+            ? error
+            : error?.message || error?.toString() || t("errors.unknown");
+          const fatal = $("fatal");
+          if (fatal) fatal.textContent = t("errors.prefix", { message });
+          goto("view-error");
+        };
+
+        const clearWelcomeError = () => {
+          if (welcomeError) {
+            hide(welcomeError);
+            welcomeError.textContent = "";
+          }
+          lastWelcomeErrorKey = null;
+          lastWelcomeErrorArgs = null;
+        };
+
+        const showWelcomeError = (message, key = null, args = null) => {
+          if (!welcomeError) return;
+          welcomeError.textContent = message;
+          show(welcomeError);
+          lastWelcomeErrorKey = key;
+          lastWelcomeErrorArgs = args;
+        };
+
+        const showWelcomeErrorKey = (key, args = null) => {
+          const resolved = t(key, args || {});
+          showWelcomeError(resolved, key, args || {});
+        };
+
+        const reapplyWelcomeError = () => {
+          if (!welcomeError || welcomeError.classList.contains("hidden") || !lastWelcomeErrorKey) return;
+          const resolved = t(lastWelcomeErrorKey, lastWelcomeErrorArgs || {});
+          welcomeError.textContent = resolved;
+        };
+
+        setLanguage(DEFAULT_LANGUAGE);
+        updateModeState();
+        updateSelectedLanguagesUI();
+        updateRetryHint();
+
+        if (pickButton) pickButton.addEventListener("click", () => fileInput?.click());
+        if (fileInput && fileInput instanceof HTMLInputElement) {
+          fileInput.addEventListener("change", async (event) => {
+            await filesToBytes(event.target?.files ?? undefined);
+          });
+        }
+        if (clearButton) clearButton.addEventListener("click", () => resetUploads());
+
+        if (languageToggle) {
+          languageToggle.addEventListener("click", () => {
+            const next = currentLanguage === "en" ? "ko" : "en";
+            setLanguage(next);
+          });
+        }
+
+        if (sourceModeRadios.length) {
+          sourceModeRadios.forEach((radio) => {
+            radio.addEventListener("change", () => {
+              if (radio.checked) setSourceMode(radio.value);
+            });
+          });
+        }
+
+        modeRadios.forEach((radio) => {
+          radio.addEventListener("change", () => {
+            updateModeState();
+            updateSelectedLanguagesUI();
+          });
+        });
+
+        if (quickLangContainer) {
+          quickLangContainer.addEventListener("click", (event) => {
+            const target = event.target;
+            if (!(target instanceof HTMLButtonElement)) return;
+            ensureManualMode();
+            const code = target.dataset.code;
+            if (!code) return;
+            const normalized = code.trim().toLowerCase();
+            if (selectedLanguages.includes(normalized)) {
+              removeLanguage(code);
+            } else {
+              const label = typeof target.textContent === "string" ? target.textContent.trim() : getLanguageLabel(code);
+              addLanguage(code, label);
+            }
+          });
+        }
+
+        if (langInput) {
+          const clearInput = () => { langInput.value = ""; };
+          langInput.addEventListener("focus", () => {
+            ensureManualMode();
+          });
+          langInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              tryAddLanguage(langInput.value);
+              clearInput();
+            }
+          });
+          langInput.addEventListener("change", () => {
+            tryAddLanguage(langInput.value);
+            clearInput();
+          });
+        }
+
+        if (langAdvancedBlock) {
+          langAdvancedBlock.addEventListener("mousedown", () => {
+            ensureManualMode();
+          });
+          langAdvancedBlock.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              ensureManualMode();
+            }
+          });
+        }
+
+        if (langSelectedList) {
+          langSelectedList.addEventListener("click", (event) => {
+            const target = event.target;
+            if (!(target instanceof HTMLElement)) return;
+            const code = target.dataset.code;
+            if (!code) return;
+            removeLanguage(code);
+          });
+        }
+
+        if (!backendReady) {
+          showWelcomeErrorKey("errors.backendTestMissing");
+          if (setupError) show(setupError);
+        }
+
+        updateConfirmState();
+
+        if (confirmButton) {
+          confirmButton.addEventListener("click", () => {
+            if (confirmButton.disabled) return;
+            clearWelcomeError();
+            if (!backendReady) {
+              showWelcomeErrorKey("errors.backendInvalid");
+              return;
+            }
+            if (!isLanguageSelectionValid()) {
+              updateConfirmState();
+              return;
+            }
+            const hasUploads = uploadBytes.length > 0;
+            const allowCanvas = useCanvasSelection && canvasImageCount > 0;
+            if (!hasUploads && !allowCanvas) {
+              showWelcomeErrorKey("errors.needsImage");
+              return;
+            }
+            if (retryHint) retryHint.classList.add("hidden");
+            goto("view-loading");
+            if (hasUploads) {
+              runOcr(uploadBytes).catch(showFatal);
+            } else {
+              requestSelectionFromMain();
+            }
+          });
+        }
+
+        if (restartButton) restartButton.addEventListener("click", () => {
+          if (outBox && outBox instanceof HTMLTextAreaElement) outBox.value = "";
+          resetUploads();
+          if (retryHint) retryHint.classList.add("hidden");
+          goto("view-welcome");
+        });
+
+        if (backButton) backButton.addEventListener("click", () => {
+          if (outBox && outBox instanceof HTMLTextAreaElement) outBox.value = "";
+          resetUploads();
+          if (retryHint) retryHint.classList.add("hidden");
+          goto("view-welcome");
+        });
+
+        if (copyButton) {
+          copyButton.addEventListener("click", async () => {
+            if (!outBox || !(outBox instanceof HTMLTextAreaElement)) return;
+            const text = outBox.value.trim();
+            if (!text) return;
+            const ok = await copyToClipboard(text);
+            if (ok) showToast(t("toast.copied"));
+            else console.warn("Textify: clipboard copy failed");
+          });
+        }
+
+        if (insertButton) {
+          insertButton.addEventListener("click", () => {
+            if (!outBox || !(outBox instanceof HTMLTextAreaElement)) return;
+            const text = outBox.value;
+            if (!text.trim()) return;
+            postToPlugin({ type: "INSERT_TEXT", text });
+          });
+        }
+
+        const requestSelectionFromMain = () => postToPlugin({ type: "CONFIRM_SELECTION" });
+
+        window.onmessage = async (event) => {
+          const message = event.data?.pluginMessage;
+          if (!message) return;
+          switch (message.type) {
+            case "NO_IMAGE": {
+              const key = message.reason === "NO_SELECTION"
+                ? "errors.selectionNone"
+                : "errors.selectionNoBitmap";
+              showWelcomeErrorKey(key);
+              if (message.reason === "NO_SELECTION") {
+                canvasSelectionCount = 0;
+              }
+              canvasImageCount = 0;
+              updateCanvasStatusUI();
+              updateConfirmState();
+              goto("view-welcome");
+              break;
+            }
+            case "INIT_ERROR": {
+              showFatal(message.message);
+              break;
+            }
+            case "START_OCR": {
+              if (!backendConfig.endpoint) {
+                showWelcomeErrorKey("errors.backendEndpointRequired");
+                goto("view-welcome");
+                return;
+              }
+              try {
+                await runOcr(message.images || []);
+              } catch (error) {
+                showFatal(error);
+              }
+              break;
+            }
+            case "SELECTION_STATUS": {
+              const rawSelection = Number(message.selectionCount);
+              const rawImages = Number(message.imageCount);
+              canvasSelectionCount = Number.isFinite(rawSelection) && rawSelection > 0 ? Math.floor(rawSelection) : 0;
+              canvasImageCount = Number.isFinite(rawImages) && rawImages > 0 ? Math.floor(rawImages) : 0;
+              updateCanvasStatusUI();
+              updateConfirmState();
+              break;
+            }
+            default:
+              console.warn("Textify: unknown message", message);
+          }
+        };
+
+        postToPlugin({ type: "REQUEST_SELECTION_STATUS" });
+
+      });
+    </script>
+  </body>
+</html>

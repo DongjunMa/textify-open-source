@@ -6,25 +6,26 @@ available on [Figma Community](https://www.figma.com/community/plugin/1551795530
 This repository contains the plugin source and a self-hostable Google Cloud
 Vision adapter. It is not connected to the hosted Community plugin's OCR service.
 
-## Build and import
+## Try without Google Cloud
 
-1. With Node.js 22, run `npm ci` and `npm run build` in this directory.
-2. In Figma Desktop, choose Plugins → Development → Import plugin from manifest.
-   Select `dist/manifest.json`.
-3. Run the OCR adapter as described below before trying image extraction.
+1. Use Node.js 22. Run `npm ci` and `npm run build` in this directory.
+2. In a terminal from this directory, run `npm --prefix backend run start:mock`.
+   The mock runs on localhost only and does not need backend dependencies,
+   credentials, or a billing account.
+3. In Figma Desktop, choose Plugins → Development → Import plugin from manifest
+   and select `dist/manifest.json`.
+4. Run Textify on a synthetic image to try copying or inserting editable text.
+   The mock returns canned text; it does not recognize the image contents.
 
-## Run the OCR adapter locally
+## Use your own Google Cloud Vision project
 
-1. Enable the Vision API in your own Google Cloud project and configure
-   [Application Default Credentials](https://cloud.google.com/docs/authentication/provide-credentials-adc).
-   Google Cloud Vision usage is governed by Google's pricing. Never commit credentials.
-2. In `backend/`, run `npm ci` and `npm start`.
-3. Select a non-sensitive test image in Figma and run Textify. The development
-   build sends the image to the local adapter, which forwards it to Google Cloud
-   Vision. Use the mock mode in the backend README for a test without credentials or uploads.
-
-The example server is intended for local development, not public exposure.
-Do not bundle a secret or a shared access token in the plugin UI.
+For real OCR, enable Vision and configure
+[Application Default Credentials](https://cloud.google.com/docs/authentication/provide-credentials-adc)
+in your own Google Cloud project. Stop the mock, then run
+`npm --prefix backend ci` and `npm --prefix backend start`.
+Real OCR forwards selected images to Google Cloud Vision and is subject to
+Google's pricing. Do not commit credentials, put access tokens in the plugin
+UI, or expose the example local server to the internet.
 
 ## Run the smoke tests
 

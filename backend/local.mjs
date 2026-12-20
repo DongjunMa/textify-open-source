@@ -40,4 +40,9 @@ const server = createServer(async (req, res) => {
   res.json = (payload) => output(res.statusCode, payload);
   await handler(req, res);
 });
-server.listen(3000, 'localhost', () => console.log('Textify OCR: http://localhost:3000/api/ocr'));
+// Tests opt into an OS-assigned port so a running Figma adapter is not interrupted.
+const ephemeral = mock && process.argv.includes('--ephemeral-port');
+server.listen(ephemeral ? 0 : 3000, 'localhost', () => {
+  const { port } = server.address();
+  console.log('Textify OCR: http://localhost:' + port + '/api/ocr');
+});

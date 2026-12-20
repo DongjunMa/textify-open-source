@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { readFile, access } from 'node:fs/promises';
 import { once } from 'node:events';
+import { createInterface } from 'node:readline';
 
 test('the Figma build has all manifest entry points', async () => {
   const manifest = JSON.parse(await readFile('dist/manifest.json', 'utf8'));
@@ -11,14 +12,19 @@ test('the Figma build has all manifest entry points', async () => {
 });
 
 test('the local adapter can be tested without Google credentials', { timeout: 10000 }, async t => {
-  const proc = spawn(process.execPath, ['backend/local.mjs', '--mock'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const proc = spawn(process.execPath, ['backend/local.mjs', '--mock', '--ephemeral-port'], { stdio: ['ignore', 'pipe', 'pipe'] });
   const exited = once(proc, 'exit');
   t.after(async () => { if (proc.exitCode === null && proc.signalCode === null) proc.kill(); await exited; });
-  await Promise.race([
-    once(proc.stdout, 'data').then(([text]) => assert.match(String(text), /Textify OCR/)),
+  const lines = createInterface({ input: proc.stdout });
+  t.after(() => lines.close());
+  const [line] = await Promise.race([
+    once(lines, 'line'),
     exited.then(([code]) => { throw new Error('Mock server exited before listening: ' + code); })
   ]);
-  const url = 'http://localhost:3000/api/ocr';
+  const ready = /^Textify OCR: (http:\/\/localhost:[0-9]+\/api\/ocr)$/.exec(line);
+  assert.ok(ready, 'Expected the mock server to report its local URL');
+  const url = ready[1];
+  assert.notEqual(new URL(url).port, '3000');
   const post = body => fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body });
   await t.test('returns one synthetic result per image', async () => {
     const res = await post(JSON.stringify({ images: ['aGVsbG8=', '7JWI64WV'], languages: ['ko', 'en'] }));

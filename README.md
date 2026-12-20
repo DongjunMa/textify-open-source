@@ -28,9 +28,10 @@ Do not bundle a secret or a shared access token in the plugin UI.
 
 ## Run the smoke tests
 
-Run `npm test` after `npm ci` with port 3000 free. The tests check the built
-manifest and local mock OCR responses without Google credentials or real OCR
-requests. These tests do not measure OCR accuracy or exercise the Figma UI.
+Run `npm test` after `npm ci`. The tests use a temporary local port, so you can
+leave the development adapter on port 3000 running. They check the built manifest
+and mock OCR responses without Google credentials or real OCR requests. These
+tests do not measure OCR accuracy or exercise the Figma UI.
 
 ## License
 
